@@ -2,7 +2,8 @@
 Configuration settings for the Food Recognition API
 """
 import os
-from typing import List
+from typing import List, Union
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
@@ -17,13 +18,21 @@ class Settings(BaseSettings):
     MAX_UPLOAD_SIZE: int = 10 * 1024 * 1024  # 10MB
     ALLOWED_EXTENSIONS: List[str] = ["jpg", "jpeg", "png", "bmp"]
     
-    # CORS settings
-    CORS_ORIGINS: List[str] = [
+    # CORS settings - can be a comma-separated string or list
+    CORS_ORIGINS: Union[str, List[str]] = [
         "http://localhost:5173",
         "http://localhost:3000",
         "http://127.0.0.1:5173",
         "http://127.0.0.1:3000"
     ]
+    
+    @field_validator('CORS_ORIGINS', mode='before')
+    @classmethod
+    def parse_cors_origins(cls, v):
+        if isinstance(v, str):
+            # Split comma-separated string
+            return [origin.strip() for origin in v.split(',')]
+        return v
     
     # Portion estimation
     PORTION_ESTIMATION_METHOD: str = "standard"  # standard, ml, or custom
