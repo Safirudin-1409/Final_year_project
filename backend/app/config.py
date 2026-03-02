@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     """Application settings"""
     
     # Model configuration
-    MODEL_PATH: str = "models/food_model.h5"
+    MODEL_PATH: str = "models/food_model"
     IMAGE_SIZE: int = 224
     CONFIDENCE_THRESHOLD: float = 0.3
     

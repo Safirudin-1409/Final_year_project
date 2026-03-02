@@ -21,7 +21,7 @@ class NutritionService:
         """Load nutrition database from JSON file"""
         try:
             db_path = os.path.join(
-                os.path.dirname(os.path.dirname(__file__)),
+                os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
                 settings.NUTRITION_DB_PATH
             )
             

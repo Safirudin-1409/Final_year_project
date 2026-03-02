@@ -2,7 +2,7 @@
 Pydantic schemas for API responses
 """
 from pydantic import BaseModel, Field
-from typing import List, Dict
+from typing import List, Dict, Union
 
 class TopPrediction(BaseModel):
     """Single prediction result"""
@@ -27,7 +27,7 @@ class PredictionResponse(BaseModel):
     calories: float
     portion_size: int
     nutritional_info: Dict[str, float]
-    top_predictions: List[Dict[str, float]]
+    top_predictions: List[Dict[str, Union[str, float]]]
     
     class Config:
         json_schema_extra = {

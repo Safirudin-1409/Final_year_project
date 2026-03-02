@@ -5,6 +5,7 @@ import numpy as np
 import cv2
 from PIL import Image
 from typing import Union
+import tensorflow as tf
 
 from app.config import settings
 
@@ -38,8 +39,10 @@ class ImageProcessor:
             interpolation=cv2.INTER_AREA
         )
         
-        # Normalize pixel values to [0, 1]
-        image = image.astype(np.float32) / 255.0
+        # Normalize using MobileNetV2 preprocessing (matches training) → [-1, 1]
+        image = tf.keras.applications.mobilenet_v2.preprocess_input(
+            image.astype(np.float32)
+        )
         
         return image
     

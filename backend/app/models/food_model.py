@@ -25,17 +25,26 @@ class FoodModel:
             # Load class names
             self._load_class_names()
             
-            # Try to load existing model
-            if os.path.exists(settings.MODEL_PATH):
-                logger.info(f"Loading model from {settings.MODEL_PATH}")
-                self.model = tf.keras.models.load_model(settings.MODEL_PATH)
-                logger.info("Model loaded successfully!")
+            # Build the model architecture (same as Colab training)
+            self.model = self._build_model_architecture()
+
+            # Determine weights path (next to MODEL_PATH as _weights.h5)
+            weights_dir = os.path.dirname(settings.MODEL_PATH)
+            weights_path = os.path.join(
+                os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+                weights_dir,
+                "food_model_weights.npy"
+            )
+
+            if os.path.exists(weights_path):
+                logger.info(f"Loading trained weights from {weights_path}")
+                weights = np.load(weights_path, allow_pickle=True)
+                self.model.set_weights(list(weights))
+                logger.info("Trained model weights loaded successfully!")
             else:
-                logger.warning(f"Model file not found at {settings.MODEL_PATH}")
-                logger.info("Creating demo model with MobileNetV2...")
-                self.model = self._create_demo_model()
-                logger.info("Demo model created successfully!")
-                
+                logger.warning(f"Weights file not found at {weights_path}")
+                logger.info("Running with random weights (demo mode) — upload food_model_weights.npy to backend/models/")
+
         except Exception as e:
             logger.error(f"Error loading model: {str(e)}")
             logger.info("Creating demo model as fallback...")
@@ -45,7 +54,7 @@ class FoodModel:
         """Load class names from JSON file"""
         try:
             class_names_path = os.path.join(
-                os.path.dirname(os.path.dirname(__file__)),
+                os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
                 settings.CLASS_NAMES_PATH
             )
             
@@ -87,28 +96,34 @@ class FoodModel:
             "sushi", "tacos", "takoyaki", "tiramisu", "tuna_tartare", "waffles"
         ]
     
-    def _create_demo_model(self) -> tf.keras.Model:
-        """Create a demo model using MobileNetV2"""
+    def _build_model_architecture(self) -> tf.keras.Model:
+        """Build MobileNetV2 architecture matching Colab training exactly"""
         base_model = tf.keras.applications.MobileNetV2(
             input_shape=(settings.IMAGE_SIZE, settings.IMAGE_SIZE, 3),
             include_top=False,
             weights='imagenet'
         )
-        base_model.trainable = False
-        
-        # Add classification head
+        base_model.trainable = True
+        # Freeze all but last 50 layers (matches Phase 2 fine-tuning setup)
+        for layer in base_model.layers[:-50]:
+            layer.trainable = False
+
         model = tf.keras.Sequential([
             base_model,
             tf.keras.layers.GlobalAveragePooling2D(),
-            tf.keras.layers.Dropout(0.2),
+            tf.keras.layers.Dropout(0.3),
+            tf.keras.layers.Dense(512, activation='relu'),
+            tf.keras.layers.Dropout(0.3),
             tf.keras.layers.Dense(len(self.class_names), activation='softmax')
         ])
-        
-        # Initialize with random weights for the classification head
         model.build((None, settings.IMAGE_SIZE, settings.IMAGE_SIZE, 3))
-        
-        logger.info("Demo model architecture created")
+        logger.info("Model architecture built (MobileNetV2 + custom head)")
         return model
+
+    def _create_demo_model(self) -> tf.keras.Model:
+        """Fallback demo model with random weights"""
+        logger.info("Creating demo model as fallback...")
+        return self._build_model_architecture()
     
     def predict(self, image: np.ndarray) -> List[Dict[str, float]]:
         """
